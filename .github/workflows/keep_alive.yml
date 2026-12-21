@@ -1,0 +1,20 @@
+name: Render 24-7 Keep Alive
+
+on:
+  schedule:
+    - cron: '*/25 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Continuous 4-minute Keep-Alive pulses (48 minutes coverage)
+        run: |
+          for i in $(seq 1 12); do
+            echo "Pulse $i at $(date -u)"
+            curl -fsSL --retry 3 --max-time 60 "https://shadayi-turkistan-n8n.onrender.com/healthz" || true
+            if [ "$i" -lt 12 ]; then
+              sleep 240
+            fi
+          done

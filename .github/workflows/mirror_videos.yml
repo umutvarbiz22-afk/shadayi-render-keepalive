@@ -1,0 +1,42 @@
+name: Mirror Istiqlal Arabi Videos
+
+on:
+  schedule:
+    - cron: '15 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      max_new_videos:
+        description: 'Max new videos to mirror in this run'
+        required: false
+        default: '35'
+      force_video_id:
+        description: 'Specific video ID to prioritize/refresh'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start bgutil POT provider Docker sidecar
+        run: |
+          docker run --name bgutil-provider -d --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider:latest
+          sleep 3
+
+      - name: Install yt-dlp + bgutil plugin + ffmpeg
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y ffmpeg
+          python3 -m pip install --upgrade "yt-dlp[default]" bgutil-ytdlp-pot-provider
+
+      - name: Mirror Istiqlal Arabi videos to GitHub Release cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAX_NEW_VIDEOS: ${{ inputs.max_new_videos || '35' }}
+          FORCE_VIDEO_ID: ${{ inputs.force_video_id || '' }}
+        run: |
+          python3 scripts/sync_istiqlal_videos.py
